@@ -1,0 +1,75 @@
+# EXAMPLE screening answers (committed, fictional).
+# Any form question that does not map to an entry here sends the job to the
+# review queue. The bot never guesses. Answers you add while reviewing a job
+# are saved under `learned` and reused.
+
+work_authorization:
+  authorized_to_work_in_us: true
+  requires_sponsorship_now_or_future: false
+
+compensation:
+  expected_annual_salary_usd: 75000
+  # Leave optional salary fields blank; fill only when the form requires it.
+  answer_only_if_required: true
+
+availability:
+  notice_period_weeks: 3
+  start_date_answer: "3 weeks after offer acceptance"
+
+relocation:
+  willing_to_relocate: true
+  # Will move before May 2027 if an onsite/hybrid DFW role needs it.
+  will_relocate_early_for_onsite: true
+  locations: ["Dallas-Fort Worth, TX", "Plano, TX"]
+  timeline: "Relocating to Dallas-Fort Worth by May 2027"
+
+work_arrangement:
+  preferred: hybrid
+  accepts: [remote, hybrid, onsite]
+
+legal:
+  over_18: true
+  background_check_ok: true
+  drug_screen_ok: true
+  bound_by_non_compete_or_non_solicit: false
+  previously_employed_by_company: false
+  previously_applied_to_company: false
+
+how_did_you_hear:
+  # Chosen by where the job was found.
+  by_source:
+    google_jobs: Google
+    linkedin_alert: Company website
+    indeed_alert: Company website
+    ats_board: Company website
+  default: Company website
+
+experience:
+  # Free-text fields get this. Range dropdowns pick the range containing 2.7.
+  # Numeric-only inputs are NOT auto-answered: they go to the review queue.
+  years_qa_text: Nearly 3 years
+  years_qa_for_ranges: 2.7
+
+eeo:
+  gender: decline
+  race_ethnicity: decline
+  hispanic_latino: decline
+  veteran_status: decline
+  disability_status: decline
+  sexual_orientation: decline
+  pronouns: decline
+
+learned: []
+
+# Application forms often have a required "I agree to the privacy policy / terms" box.
+# The bot never ticks it unless this is true. Until then those jobs go to your review queue.
+consent:
+  data_processing: false
+
+# School / Degree / Discipline questions. Copy these exactly from your resume; leave a key out
+# and that question goes to your review queue. Degree matches an option that starts with it
+# ("Bachelor's" picks "Bachelor's Degree").
+# education:
+#   school: University of Texas at Austin
+#   degree: Bachelor's
+#   discipline: Computer Science

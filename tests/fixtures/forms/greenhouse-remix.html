@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Job Application for Data Analyst at Acme</title>
+<style>.menu{border:1px solid #ccc}.menu div{padding:4px;cursor:pointer}.req{opacity:0;height:1px;position:absolute}</style></head>
+<body><h1>Data Analyst</h1>
+<form id="application-form">
+  <label for="first_name">First Name*</label><input id="first_name" aria-required="true">
+  <label for="last_name">Last Name*</label><input id="last_name" aria-required="true">
+  <label for="email">Email*</label><input id="email" aria-required="true">
+  <div class="combo" data-options="Afghanistan +93|United States Minor Outlying Islands +1|United States +1|United Kingdom +44">
+    <label for="country">Country*</label><input id="country" role="combobox" aria-required="true" autocomplete="off"><input class="req" required tabindex="-1">
+  </div>
+  <div class="combo" data-async="Austin, Minnesota, United States|Austintown, Ohio, United States|Austin, Texas, United States">
+    <label for="candidate-location">Location (City)*</label><input id="candidate-location" role="combobox" aria-required="true" autocomplete="off"><input class="req" required tabindex="-1">
+  </div>
+  <label for="resume">Resume/CV*</label><input type="file" id="resume" required>
+  <div class="combo" data-options="Yes|No">
+    <label for="q_auth">Are you legally authorized to work in the United States?*</label><input id="q_auth" role="combobox" aria-required="true" autocomplete="off"><input class="req" required tabindex="-1">
+  </div>
+  <div class="combo" data-options="Yes|No">
+    <label for="q_wa">Do you opt-in to receive WhatsApp messages from Acme Recruiting?*</label><input id="q_wa" role="combobox" aria-required="true" autocomplete="off"><input class="req" required tabindex="-1">
+  </div>
+  <fieldset><legend>Which offices would you consider? (optional)</legend>
+    <label><input type="checkbox" name="q_off[]" value="a">Dallas</label><label><input type="checkbox" name="q_off[]" value="b">Austin</label><label><input type="checkbox" name="q_off[]" value="c">Remote</label>
+  </fieldset>
+  <button type="submit">Submit application</button>
+</form>
+<script>
+for (const box of document.querySelectorAll('.combo')) {
+  const input = box.querySelector('[role=combobox]');
+  const hidden = box.querySelector('.req');
+  const all = (box.dataset.options || box.dataset.async).split('|');
+  const async = !!box.dataset.async;
+  let menu = null;
+  const close = () => { menu?.remove(); menu = null; };
+  const open = () => {
+    close();
+    const q = input.value.toLowerCase();
+    if (async && q.length < 2) return;
+    menu = document.createElement('div'); menu.className = 'menu'; menu.setAttribute('role', 'listbox');
+    for (const o of all.filter((o) => o.toLowerCase().includes(q))) {
+      const d = document.createElement('div'); d.setAttribute('role', 'option'); d.textContent = o;
+      d.addEventListener('mousedown', (e) => { e.preventDefault(); input.value = ''; hidden.value = o; box.dataset.value = o; close(); });
+      menu.appendChild(d);
+    }
+    box.appendChild(menu);
+  };
+  input.addEventListener('click', open);
+  input.addEventListener('input', () => setTimeout(open, async ? 150 : 0));
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+}
+document.addEventListener('submit', (e) => {
+  const missing = [...document.querySelectorAll('.req')].filter((h) => !h.value);
+  if (missing.length) { e.preventDefault(); e.stopImmediatePropagation(); document.body.insertAdjacentHTML('beforeend', '<p>This field is required</p>'); }
+}, true);
+</script>
+<script src="_guard.js"></script>
+</body></html>

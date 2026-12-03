@@ -1,0 +1,32 @@
+# --- Personal data: never commit ---
+# Every real profile is private. Only the fake example profile is tracked.
+profiles/*
+!profiles/example/
+!profiles/README.md
+
+# Runtime data: database, generated resumes, screenshots, form answers, logs
+data/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Original resume files dropped anywhere in the repo
+*.pdf
+*.docx
+!tests/fixtures/**/*.pdf
+!tests/fixtures/**/*.docx
+
+# --- Tooling ---
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+.DS_Store
+*.log
+
+# Claude Code local settings
+.claude/settings.local.json
+site/

@@ -1,0 +1,78 @@
+# EXAMPLE targets (committed). Copy this folder to profiles/<your-id>/ and edit.
+
+search_terms:
+  - QA Analyst
+  - QA Engineer
+  - Software QA
+  - Quality Assurance Engineer
+  - SDET
+  - QA Automation Engineer
+  - Test Automation Engineer
+
+# Fewer, broader keywords for ATS boards that need a search (Workday, Oracle).
+board_search_terms: [QA, Quality Assurance, SDET, Test Automation, Software Test]
+
+locations:
+  remote_us: true
+  metro:
+    name: Dallas-Fort Worth
+    # Location text matching any of these counts as DFW.
+    cities: [Dallas, Fort Worth, Plano, Irving, Frisco, Richardson, Arlington, Addison,
+             Carrollton, Westlake, Grapevine, Lewisville, Allen, McKinney, Denton,
+             Garland, Coppell, Southlake, Las Colinas]
+    state: TX
+
+experience:
+  # Jobs asking more than max_years are NOT dropped; they score lower (rules.yaml).
+  max_years_preferred: 5
+
+# Detected 2026-11-28 by probing each company's public job-board endpoint.
+employers:
+  - name: JPMorgan Chase
+    location_hint: Plano
+    ats: oracle
+    oracle: { host: jpmc.fa.oraclecloud.com, site: CX_1001 }
+  - name: Capital One
+    location_hint: Plano
+    ats: workday
+    workday: { host: capitalone.wd12.myworkdayjobs.com, tenant: capitalone, site: Capital_One }
+  - name: Fidelity Investments
+    location_hint: Westlake
+    ats: workday
+    workday: { host: fmr.wd1.myworkdayjobs.com, tenant: fmr, site: FidelityCareers }
+  - name: Tyler Technologies
+    location_hint: Plano
+    ats: jobvite          # no public JSON API; found through Google Jobs instead
+  - name: Toyota
+    ats: workday
+    workday: { host: toyota.wd503.myworkdayjobs.com, tenant: toyota, site: TMNA }
+  - name: Verizon
+    ats: workday
+    workday: { host: verizon.wd12.myworkdayjobs.com, tenant: verizon, site: verizon-careers }
+  - name: McAfee
+    ats: workday
+    workday: { host: mcafee.wd1.myworkdayjobs.com, tenant: mcafee, site: External }
+  - name: Plaid
+    ats: ashby
+    board: plaid
+  - name: Affirm
+    ats: greenhouse
+    board: affirm
+  - name: Upstart
+    ats: greenhouse
+    board: upstart
+
+never_apply: []
+
+sources:
+  ats_boards: true
+  google_jobs: true          # needs SERPAPI_KEY in .env
+  linkedin_alert_emails: true
+  indeed_alert_emails: true
+  manual_urls: true
+
+google_jobs:
+  # SerpApi bills per search: 7 terms x (1 DFW + 1 remote) x pages = 14 searches per run at 1 page.
+  max_pages_per_query: 1
+  locations: ["Dallas, Texas, United States"]
+  remote_location: United States

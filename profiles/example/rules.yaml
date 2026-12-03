@@ -1,0 +1,50 @@
+# EXAMPLE rules (committed). Resume rules below are this fictional person's.
+
+llm:
+  # Ranking and tailoring are rules-only (free). No Anthropic API calls are made.
+  enabled: false
+
+scoring:
+  weights: { skills: 40, seniority: 20, domain: 15, location: 15 }
+  # Points left over (100 - sum of weights = 10) go to title match.
+  title_match_points: 10
+  domain_keywords: [fintech, banking, bank, credit, lending, loan, payments, financial]
+  # Years asked above experience_years lose seniority points; above this, flag.
+  senior_flag_min_years: 5
+  senior_title_words: [Senior, Sr., Lead, Principal, Staff, Manager]
+
+blockers:
+  degree_required_without_equivalent: true
+  security_clearance: true
+  visa_restriction: true
+
+apply:
+  auto_submit_min_score: 80
+  review_min_score: 60
+  max_auto_submissions_per_day: 20
+  pacing:
+    min_seconds_between_applications: 90
+    max_seconds_between_applications: 300
+  never:
+    create_accounts: true
+    solve_captchas: true
+    guess_answers: true
+    apply_twice: true
+
+# Enforced in code by the resume validator. A violation blocks the application.
+resume_rules:
+  required_education_line: Example Community College, Certificate in Software Testing
+  locked_titles:
+    widget: QA Tester
+  forbidden_titles_for:
+    widget: [SDET]
+  forbidden_terms: [TestNG, JUnit, Cucumber, Newman, JMeter, Maven]
+  forbidden_patterns:
+    - p95
+    - p99
+    - latency
+    - error[- ]rate budget
+    - throughput
+    - repeat defects from 10 to 3
+  forbid_degree_claims: true   # Bachelor's, Master's, B.S., B.A., degree in ...
+  max_pages: 1

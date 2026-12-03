@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Job Application for QA Engineer at Acme</title></head>
+<body>
+<h1>QA Engineer</h1><p>Acme · Plano, TX</p>
+<form id="application-form" action="/submit" method="post">
+  <h2>Apply for this Job</h2>
+  <div class="field"><label for="first_name">First Name<span class="asterisk">*</span></label><input type="text" id="first_name" name="first_name" aria-required="true"></div>
+  <div class="field"><label for="last_name">Last Name<span class="asterisk">*</span></label><input type="text" id="last_name" name="last_name" aria-required="true"></div>
+  <div class="field"><label for="email">Email<span class="asterisk">*</span></label><input type="email" id="email" name="email" aria-required="true"></div>
+  <div class="field"><label for="phone">Phone</label><input type="tel" id="phone" name="phone"></div>
+  <div class="field"><label for="resume">Resume/CV<span class="asterisk">*</span></label><input type="file" id="resume" name="resume" required style="position:absolute;left:-9999px"><button type="button" onclick="document.getElementById('resume').click()">Attach</button></div>
+  <div class="field"><label for="cover_letter">Cover Letter</label><input type="file" id="cover_letter" name="cover_letter"></div>
+  <div class="field"><label for="q_linkedin">LinkedIn Profile</label><input type="text" id="q_linkedin" name="q_linkedin"></div>
+  <div class="field"><label for="q_auth">Are you legally authorized to work in the United States?<span class="asterisk">*</span></label>
+    <select id="q_auth" name="q_auth" required><option value="">Please select</option><option>Yes</option><option>No</option></select></div>
+  <div class="field"><label for="q_spon">Will you now or in the future require sponsorship for employment visa status?<span class="asterisk">*</span></label>
+    <select id="q_spon" name="q_spon" required><option value="">Please select</option><option>Yes</option><option>No</option></select></div>
+  <div class="field"><label for="q_hear">How did you hear about this job?</label>
+    <select id="q_hear" name="q_hear"><option value="">Please select</option><option>LinkedIn</option><option>Company Website</option><option>Google</option><option>Other</option></select></div>
+  <h3>U.S. Equal Employment Opportunity Information</h3>
+  <div class="field"><label for="gender">Gender</label><select id="gender" name="gender"><option value="">Please select</option><option>Male</option><option>Female</option><option>Decline To Self Identify</option></select></div>
+  <div class="field"><label for="veteran">Veteran Status</label><select id="veteran" name="veteran"><option value="">Please select</option><option>I am a veteran</option><option>I am not a veteran</option><option>I don't wish to answer</option></select></div>
+  <div class="field"><label for="disability">Disability Status</label><select id="disability" name="disability"><option value="">Please select</option><option>Yes, I have a disability</option><option>No, I don't have a disability</option><option>I don't wish to answer</option></select></div>
+  <button type="submit" id="submit_app">Submit Application</button>
+</form>
+<script src="_guard.js"></script>
+</body></html>

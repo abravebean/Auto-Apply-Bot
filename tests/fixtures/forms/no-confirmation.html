@@ -1,0 +1,6 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Apply</title></head>
+<body><form id="f"><label for="fn">First Name *</label><input id="fn" required>
+<label for="em">Email *</label><input id="em" type="email" required>
+<button type="submit">Submit Application</button></form>
+<script>document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); document.body.dataset.submitted = 'true'; });</script>
+</body></html>

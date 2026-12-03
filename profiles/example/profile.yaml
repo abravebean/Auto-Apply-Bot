@@ -1,0 +1,27 @@
+# EXAMPLE profile (committed, fictional person). Copy profiles/example/ to
+# profiles/<your-id>/, set id to <your-id>, and replace every value.
+id: example
+display_name: Jordan Example
+
+contact:
+  legal_first_name: Jordan
+  legal_last_name: Example
+  preferred_name: Jordan
+  email: jordan@example.com
+  phone: (555) 010-0100
+  linkedin_url: https://linkedin.com/in/jordan-example
+  github_url: https://github.com/jordan-example
+
+current_location:
+  city: Austin
+  state: TX
+  country: US
+  timezone: America/Chicago
+
+experience_years: 2
+
+goals:
+  offer_by: 2027-03-01
+  relocate_to: Dallas-Fort Worth, TX
+
+master_resume: master-resume.yaml

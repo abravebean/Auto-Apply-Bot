@@ -1,0 +1,33 @@
+{
+  "name": "auto-apply-bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Job-application agent: discovers QA roles, ranks fit, tailors a truthful resume, and applies on the company's own ATS.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "bot": "node src/cli.ts",
+    "discover": "node src/cli.ts discover",
+    "demo": "node src/cli.ts demo",
+    "demo:site": "node src/cli.ts demo-site",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "playwright": "^1.65.1",
+    "unpdf": "^2.2.3",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

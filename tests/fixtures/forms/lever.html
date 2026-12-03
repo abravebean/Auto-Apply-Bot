@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Acme - SDET</title></head>
+<body>
+<form class="application-form" method="post">
+  <h4>Submit your application</h4>
+  <ul>
+    <li><label>Resume/CV <span class="required">✱</span><input type="file" name="resume" required></label></li>
+    <li><label>Full name <span class="required">✱</span><input type="text" name="name" required></label></li>
+    <li><label>Email <span class="required">✱</span><input type="email" name="email" required></label></li>
+    <li><label>Phone <input type="text" name="phone"></label></li>
+    <li><label>Current company <input type="text" name="org"></label></li>
+    <li><label>LinkedIn URL <input type="text" name="urls[LinkedIn]"></label></li>
+    <li><label>GitHub URL <input type="text" name="urls[GitHub]"></label></li>
+  </ul>
+  <fieldset><legend>Are you willing to relocate to Plano, TX? ✱</legend>
+    <label><input type="radio" name="cards[relocate]" value="Yes" required> Yes</label>
+    <label><input type="radio" name="cards[relocate]" value="No"> No</label>
+  </fieldset>
+  <fieldset><legend>Years of experience</legend>
+    <label><input type="radio" name="cards[years]" value="0-1"> 0-1</label>
+    <label><input type="radio" name="cards[years]" value="2-3"> 2-3</label>
+    <label><input type="radio" name="cards[years]" value="4+"> 4+</label>
+  </fieldset>
+  <label>Additional information <textarea name="comments"></textarea></label>
+  <label><input type="checkbox" name="consent" required> I consent to the processing of my personal data ✱</label>
+  <button type="submit">Submit application</button>
+</form>
+<script src="_guard.js"></script>
+</body></html>

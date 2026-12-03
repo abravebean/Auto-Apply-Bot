@@ -1,0 +1,50 @@
+# EXAMPLE master resume (committed, fictional). Tailored resumes may only
+# select and reorder entries from this file.
+contact:
+  name: Jordan Example
+  location: Austin, TX
+  phone: (555) 010-0100
+  email: jordan@example.com
+  linkedin: linkedin.com/in/jordan-example
+  github: github.com/jordan-example
+
+summaries:
+  - id: sum-default
+    approved: true
+    text: QA engineer with 2 years of manual and automated testing for web applications. Writes test cases, automates regression checks with Playwright, and validates data with SQL.
+
+skills:
+  - category: Programming
+    items: [JavaScript, TypeScript, SQL]
+  - category: Test Automation
+    items: [Playwright, Page Object Model, GitHub Actions]
+  - category: Tools
+    items: [Jira, Postman, PostgreSQL]
+
+experience:
+  - id: acme
+    title: QA Engineer
+    company: Acme Payments
+    location: Austin, TX
+    start: 2024-06
+    end: present
+    bullets:
+      - id: acme-playwright
+        text: Automated 40 regression checks with Playwright and TypeScript, running them on every pull request
+      - id: acme-sql
+        text: Validated payment records between the API and PostgreSQL with SQL before each release
+  - id: widget
+    title: QA Tester
+    company: Widget Labs
+    location: Remote
+    start: 2023-01
+    end: 2024-05
+    bullets:
+      - id: widget-cases
+        text: Wrote and ran 200+ manual test cases for a web checkout flow, logging defects in Jira
+
+certifications:
+  - ISTQB Certified Tester Foundation Level (CTFL)
+
+education:
+  - line: Example Community College, Certificate in Software Testing

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auto-Apply · Job search dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23257de0'/%3E%3Cpath d='M9 17l5 5 9-12' stroke='white' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <div class="brand-name">Auto-Apply</div>
+          <div class="brand-sub" id="brand-sub">Job search</div>
+        </div>
+      </div>
+      <label class="person-switch" id="person-switch" hidden><span class="subtle">Showing</span><select aria-label="Whose job search to show"></select></label>
+      <nav>
+        <a href="#/overview" data-route="overview"><span class="ico ico-home" aria-hidden="true"></span>Overview</a>
+        <a href="#/jobs" data-route="jobs"><span class="ico ico-list" aria-hidden="true"></span>Jobs<span class="badge" id="nav-jobs"></span></a>
+        <a href="#/review" data-route="review"><span class="ico ico-inbox" aria-hidden="true"></span>Review queue<span class="badge badge-attn" id="nav-review"></span></a>
+        <a href="#/applications" data-route="applications"><span class="ico ico-send" aria-hidden="true"></span>Applications<span class="badge" id="nav-apps"></span></a>
+        <a href="#/activity" data-route="activity"><span class="ico ico-clock" aria-hidden="true"></span>Activity</a>
+        <a href="#/insights" data-route="insights"><span class="ico ico-chart" aria-hidden="true"></span>Insights</a>
+        <a href="#/people" data-route="people" id="nav-people" hidden><span class="ico ico-people" aria-hidden="true"></span>People</a>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="goal" id="goal-card" hidden>
+          <div class="goal-label">Offer goal</div>
+          <div class="goal-days"><span id="goal-days">–</span> days</div>
+          <div class="goal-date" id="goal-date"></div>
+        </div>
+        <div class="shortcuts subtle"><kbd>/</kbd> search &nbsp;<kbd>1</kbd>–<kbd>7</kbd> pages</div>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode">
+          <span class="ico ico-moon" aria-hidden="true"></span><span id="theme-label">Dark mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main" id="main" tabindex="-1">
+      <div class="demo-banner" id="demo-banner" role="note" hidden>
+        <span class="chip chip-accent">Demo</span>
+        <span>Fictional candidate and companies, scored and tailored by the real pipeline. Nothing here is sent anywhere.</span>
+      </div>
+      <div class="person-banner" id="person-banner" role="note" hidden>
+        <span class="chip chip-warn">Dry runs only</span><span id="person-banner-text"></span><a href="#/people">Record permission</a>
+      </div>
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Overview</h1>
+          <p class="page-sub" id="page-sub"></p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" id="refresh" type="button"><span class="ico ico-refresh" aria-hidden="true"></span>Refresh</button>
+          <a class="btn btn-primary" href="/api/export.xlsx" id="export"><span class="ico ico-download" aria-hidden="true"></span>Download Excel</a>
+        </div>
+      </header>
+      <section id="view" aria-live="polite">
+        <div class="skeleton" aria-label="Loading"><div></div><div></div><div></div></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden></aside>
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>
