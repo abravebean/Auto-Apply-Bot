@@ -67,10 +67,13 @@ export async function exportDemoSite(opts: { outDir: string; pdfs: boolean; log?
   }
 
   // The dashboard itself, unchanged except for relative asset paths and the read-only shim loading first.
-  const html = readFileSync(join(PUBLIC, 'index.html'), 'utf8')
+  let html = readFileSync(join(PUBLIC, 'index.html'), 'utf8')
     .replace('href="/styles.css"', 'href="styles.css"')
     .replace('<script type="module" src="/app.js"></script>', '<script src="static-demo.js"></script>\n  <script type="module" src="app.js"></script>');
   if (!html.includes('static-demo.js')) throw new Error('index.html changed: could not insert the static demo shim');
+  const banner = 'Fictional candidate and companies, scored and tailored by the real pipeline. Nothing here is sent anywhere.';
+  if (!html.includes(banner)) throw new Error('index.html changed: could not find the demo banner');
+  html = html.replace(banner, `${banner} This copy is read-only: browse everything; buttons that change data are switched off.`);
   save('index.html', html);
   for (const f of ['app.js', 'styles.css']) copyFileSync(join(PUBLIC, f), join(opts.outDir, f));
   save('static-demo.js', readFileSync(join('src', 'demo', 'static-demo.js'), 'utf8'));

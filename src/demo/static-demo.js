@@ -3,7 +3,7 @@
 // Loaded before app.js; app.js itself is the real dashboard, unchanged.
 (() => {
   const BASE = new URL('./', document.baseURI);
-  const READ_ONLY = 'This is a read-only demo with fictional data. Clone the repo and run `npm run demo` to click through approvals and the rest.';
+  const READ_ONLY = 'This is a read-only demo. Clone the repo and run `npm run demo` to try approvals and the rest.';
   const realFetch = window.fetch.bind(window);
   let defaultProfile = 'example';
   const ready = realFetch(new URL('api/people.json', BASE))
@@ -46,6 +46,8 @@
   };
   const sweep = (root) => {
     if (root.nodeType !== 1) return;
+    // The dashboard shows failed requests as red error toasts; "read-only" is a notice, not an error.
+    if (root.classList.contains('toast') && root.textContent.includes('read-only demo')) root.classList.remove('toast-bad');
     fix(root);
     root.querySelectorAll('[href^="/api/"], [src^="/api/"]').forEach(fix);
   };
