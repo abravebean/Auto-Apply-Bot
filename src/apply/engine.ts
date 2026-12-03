@@ -43,10 +43,6 @@ export interface ApplyResult {
 
 interface DiscoveredField extends FormField {
   id: string;
-  /** A type-to-search drop-down (react-select, e.g. Greenhouse's current forms): options appear on click or typing. */
-  combobox?: boolean;
-  /** Several checkboxes answering one question ("select all that apply"). */
-  group?: boolean;
 }
 
 // ---------------------------------------------------------------- page inspection (runs in the browser)
@@ -127,7 +123,8 @@ async function pickFromCombo(page: Page, field: DiscoveredField, search: string,
     options = await visibleOptions(page);
     const pick = choose(options);
     if (pick !== undefined) {
-      await page.locator('[role="option"]').filter({ visible: true }).filter({ hasText: pick }).first().click({ timeout: 3000 });
+      // The exact option, not the first one containing the text ("No" must not click "I'd prefer not to say").
+      await page.getByRole('option', { name: pick, exact: true }).filter({ visible: true }).first().click({ timeout: 3000 });
       return pick;
     }
   }
@@ -141,6 +138,20 @@ export function cityOptionMatcher(value: string): (options: string[]) => string 
   const cityRe = new RegExp(`^${city.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
   return (options) =>
     options.find((o) => cityRe.test(o) && (!state || inState(state, o) || new RegExp(`\\b${STATE_NAMES[state.toUpperCase()] ?? state}\\b`, 'i').test(o)));
+}
+
+/**
+ * For a typed answer in a search drop-down: the option that is the answer, or the only option that starts with
+ * it ("Bachelor's" → "Bachelor's Degree"). Two candidates means it isn't clear which, so nothing is picked.
+ */
+export function textOptionMatcher(value: string): (options: string[]) => string | undefined {
+  const v = value.toLowerCase();
+  return (options) => {
+    const exact = options.find((o) => o.toLowerCase() === v);
+    if (exact) return exact;
+    const starts = options.filter((o) => o.toLowerCase().startsWith(v));
+    return starts.length === 1 ? starts[0] : undefined;
+  };
 }
 
 async function scanFields(page: Page): Promise<DiscoveredField[]> {
@@ -168,8 +179,10 @@ async function scanFields(page: Page): Promise<DiscoveredField[]> {
 
     // The question for a set of inputs with no fieldset/legend (e.g. Ashby): the nearest ancestor holding all
     // of them, minus the options' own labels.
-    const questionFor = (el: Element, inputs: Element[]): string => {
-      const group = el.closest('fieldset, [role="radiogroup"], [role="group"]');
+    // A [role="group"] wrapper names a checkbox group, but for radios it is often a whole section
+    // ("Voluntary Self-Identification") holding several questions, so radios use fieldset/radiogroup only.
+    const questionFor = (el: Element, inputs: Element[], allowRoleGroup = false): string => {
+      const group = el.closest(allowRoleGroup ? 'fieldset, [role="radiogroup"], [role="group"]' : 'fieldset, [role="radiogroup"]');
       let questionText = group?.querySelector('legend')?.textContent ?? group?.getAttribute('aria-label') ?? '';
       if (!questionText.trim()) {
         let box: Element | null = el.parentElement;
@@ -200,7 +213,7 @@ async function scanFields(page: Page): Promise<DiscoveredField[]> {
         if (boxes.length > 1) {
           if (seenGroups.has(name)) continue;
           seenGroups.add(name);
-          const question = questionFor(el, boxes);
+          const question = questionFor(el, boxes, true);
           const rawLabel = question.trim() ? question : name;
           const id = `aab${n++}`;
           boxes.forEach((b) => (b.dataset['aabId'] = id));
@@ -290,8 +303,12 @@ export function directFormUrl(url: string): string {
  * bot once typed the applicant's email into a careers page's marketing sign-up). An application asks for a name or a
  * resume; anything else means the form is still behind an Apply button, or not there at all.
  */
-export function looksLikeApplication(fields: Array<Pick<FormField, 'label' | 'type'>>): boolean {
-  return fields.some((f) => f.type === 'file' || /first name|last name|full name|legal name|^name$|your name|resume|résumé|\bcv\b/i.test(f.label));
+export function looksLikeApplication(fields: Array<Pick<FormField, 'label' | 'type'> & { required?: boolean }>): boolean {
+  if (fields.some((f) => f.type === 'file' || /first name|last name|full name|legal name|given name|surname|family name|^name$|your name|resume|résumé|\bcv\b/i.test(f.label))) {
+    return true;
+  }
+  // A step of a multi-step form that asks several required things (a newsletter box asks one).
+  return fields.filter((f) => f.required && f.type !== 'checkbox').length >= 2;
 }
 
 // ---------------------------------------------------------------- filling
@@ -306,13 +323,14 @@ async function fill(page: Page, field: DiscoveredField, answer: Answer): Promise
     if (answer.kind === 'text') {
       // Search-as-you-type (city, school): only an option that clearly is the answer is picked.
       const value = answer.value;
-      const choose = answer.key === 'location' ? cityOptionMatcher(value) : (opts: string[]) => opts.find((o) => o.toLowerCase() === value.toLowerCase());
+      const choose = answer.key === 'location' ? cityOptionMatcher(value) : textOptionMatcher(value);
       await pickFromCombo(page, field, answer.key === 'location' ? value.split(',')[0]!.trim() : value, choose);
       return;
     }
     throw new Error('drop-down needs an option');
   }
   if (field.group) {
+    if (answer.kind === 'check' && !answer.value) return; // "leave it unticked": nothing to do
     if (answer.kind !== 'option') throw new Error('a "select all that apply" question needs a person');
     const boxes = await target.all();
     for (const b of boxes) {
@@ -386,7 +404,8 @@ async function fillFields(
         value: answer.kind === 'file' ? answer.path.split(/[\\/]/).pop()! : String(answer.value),
       });
     } catch (err) {
-      out.unanswered.push({ label: field.label, reason: `could not fill: ${(err as Error).message.split('\n')[0]}` });
+      // An optional field the bot couldn't fill is left blank, like any optional unknown; only required ones stop it.
+      if (field.required) out.unanswered.push({ label: field.label, reason: `could not fill: ${(err as Error).message.split('\n')[0]}` });
     }
   }
   return out;

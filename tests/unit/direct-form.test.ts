@@ -35,3 +35,21 @@ describe('looksLikeApplication', () => {
     expect(looksLikeApplication([{ label: 'Attach', type: 'file' }])).toBe(true);
   });
 });
+
+describe('textOptionMatcher', () => {
+  it('takes the exact option, or the only one that starts with the answer', async () => {
+    const { textOptionMatcher } = await import('../../src/apply/engine.ts');
+    expect(textOptionMatcher("Bachelor's")(["Associate's Degree", "Bachelor's Degree"])).toBe("Bachelor's Degree");
+    expect(textOptionMatcher('State University')(['State University', 'State University of New York'])).toBe('State University');
+    expect(textOptionMatcher('State')(['State University', 'State College'])).toBeUndefined(); // ambiguous: the person picks
+  });
+});
+
+describe('looksLikeApplication: other name labels and multi-step forms', () => {
+  it('recognizes "Given name" / "Surname" and steps with several required fields', () => {
+    expect(looksLikeApplication([{ label: 'Given name', type: 'text' }])).toBe(true);
+    expect(looksLikeApplication([{ label: 'Surname', type: 'text' }])).toBe(true);
+    expect(looksLikeApplication([{ label: 'Email', type: 'email', required: true }, { label: 'Phone', type: 'tel', required: true }])).toBe(true);
+    expect(looksLikeApplication([{ label: 'Email', type: 'email', required: true }])).toBe(false); // a newsletter box
+  });
+});

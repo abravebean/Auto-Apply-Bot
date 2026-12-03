@@ -15,8 +15,17 @@
   <div class="combo" data-options="Yes|No">
     <label for="q_auth">Are you legally authorized to work in the United States?*</label><input id="q_auth" role="combobox" aria-required="true" autocomplete="off"><input class="req" required tabindex="-1">
   </div>
-  <div class="combo" data-options="Yes|No">
+  <div class="combo" data-options="I'd prefer not to say|Yes|No">
     <label for="q_wa">Do you opt-in to receive WhatsApp messages from Acme Recruiting?*</label><input id="q_wa" role="combobox" aria-required="true" autocomplete="off"><input class="req" required tabindex="-1">
+  </div>
+  <div class="combo" data-async="Boston, Massachusetts, United States">
+    <label for="q_city2">Current City</label><input id="q_city2" role="combobox" autocomplete="off">
+  </div>
+  <div role="group" aria-label="Voluntary Self-Identification">
+    <div><p>Gender *</p><label><input type="radio" name="gender" value="f" required>Female</label><label><input type="radio" name="gender" value="m" required>Male</label><label><input type="radio" name="gender" value="d" required>I don't wish to answer</label></div>
+    <fieldset><legend>Race *</legend>
+      <label><input type="checkbox" name="race[]" value="a">Asian</label><label><input type="checkbox" name="race[]" value="w">White</label><label><input type="checkbox" name="race[]" value="d">I don't wish to answer</label>
+    </fieldset>
   </div>
   <fieldset><legend>Which offices would you consider? (optional)</legend>
     <label><input type="checkbox" name="q_off[]" value="a">Dallas</label><label><input type="checkbox" name="q_off[]" value="b">Austin</label><label><input type="checkbox" name="q_off[]" value="c">Remote</label>

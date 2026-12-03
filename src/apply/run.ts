@@ -160,6 +160,7 @@ function applyCandidatesUnfiltered(db: Db, config: BotConfig, opts: { jobIds?: n
 }
 
 const realSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const defaultPdfBrowser = async (): Promise<Browser> => (await import('../browser.ts')).launchBrowser({ headless: true });
 
 export async function runApply(
   db: Db,
@@ -177,6 +178,8 @@ export async function runApply(
     onAttempt?: (a: AttemptSummary) => void;
     /** Excel tracker to refresh after each real application. */
     exportPath?: string;
+    /** Starts a headless browser for cover-letter PDFs when `browser` can't print them (headed). For tests. */
+    launchPdfBrowser?: () => Promise<Browser>;
   },
 ): Promise<AttemptSummary[]> {
   const sleep = opts.sleep ?? realSleep;
@@ -207,68 +210,81 @@ export async function runApply(
   const out: AttemptSummary[] = [];
   let submittedThisRun = 0;
   let visited = false;
-  for (const job of candidates) {
-    if (submittedThisRun >= remainingToday) break; // daily cap
-    let result: ApplyResult;
-    const wall = accountWallFor(job.apply_url);
-    if (wall) {
-      // Recorded as blocked, so it is parked like any other wall and shows up under "Needs you".
-      result = { outcome: 'blocked', reason: wall, url: job.apply_url, answers: [], unanswered: [], screenshot: null };
-    } else {
-      try {
-        if (visited) await sleep(1000 * (minS + Math.random() * Math.max(0, maxS - minS)));
-        visited = true;
-        // applyToForm never throws; this catches the browser itself failing (crash, closed context).
-        const outDir = join(opts.outRoot, config.profile.id, String(job.id));
-        const coverLetter = await prepareCoverLetter(opts.browser, job, outDir);
-        const page = await opts.browser.newPage();
+  // PDFs only render headless; under --headed the cover letter is rendered by a headless browser started on demand.
+  let pdfBrowser: Browser | null = null;
+  const letterFor = async (job: ApplyCandidate, outDir: string) => {
+    const letter = await prepareCoverLetter(opts.browser, job, outDir);
+    if (!letter || letter.path) return letter;
+    pdfBrowser ??= await (opts.launchPdfBrowser ?? defaultPdfBrowser)().catch(() => null);
+    return pdfBrowser ? prepareCoverLetter(pdfBrowser, job, outDir) : letter;
+  };
+  try {
+    for (const job of candidates) {
+      if (submittedThisRun >= remainingToday) break; // daily cap
+      let result: ApplyResult;
+      const wall = accountWallFor(job.apply_url);
+      if (wall) {
+        // Recorded as blocked, so it is parked like any other wall and shows up under "Needs you".
+        result = { outcome: 'blocked', reason: wall, url: job.apply_url, answers: [], unanswered: [], screenshot: null };
+      } else {
         try {
-          result = await applyToForm(page, {
-            url: job.apply_url,
-            mode: opts.mode,
-            ctx: { config, resumePath: job.pdf_path, source: job.source, jobTitle: job.title, coverLetter },
-            outDir,
-          });
-        } finally {
-          await page.close().catch(() => {});
+          if (visited) await sleep(1000 * (minS + Math.random() * Math.max(0, maxS - minS)));
+          visited = true;
+          // applyToForm never throws; this catches the browser itself failing (crash, closed context).
+          const outDir = join(opts.outRoot, config.profile.id, String(job.id));
+          const coverLetter = await letterFor(job, outDir);
+          const page = await opts.browser.newPage();
+          try {
+            result = await applyToForm(page, {
+              url: job.apply_url,
+              mode: opts.mode,
+              ctx: { config, resumePath: job.pdf_path, source: job.source, jobTitle: job.title, coverLetter },
+              outDir,
+            });
+          } finally {
+            await page.close().catch(() => {});
+          }
+        } catch (err) {
+          const reason = `Browser failed: ${(err as Error).message.split('\n')[0]}`;
+          result = { outcome: 'error', reason, url: job.apply_url, answers: [], unanswered: [], screenshot: null };
         }
-      } catch (err) {
-        const reason = `Browser failed: ${(err as Error).message.split('\n')[0]}`;
-        result = { outcome: 'error', reason, url: job.apply_url, answers: [], unanswered: [], screenshot: null };
       }
+      save.run(
+        job.id,
+        config.profile.id,
+        opts.mode,
+        result.outcome,
+        result.reason,
+        result.url,
+        JSON.stringify(result.answers),
+        JSON.stringify(result.unanswered),
+        result.screenshot,
+        (opts.now?.() ?? new Date()).toISOString(),
+      );
+      if (result.outcome === 'submitted' || result.outcome === 'unconfirmed') {
+        // Recorded even when unconfirmed: the form was sent, so it must never be sent again.
+        submittedThisRun++;
+        recordApplication(db, config.profile.id, {
+          jobId: job.id,
+          method: 'bot',
+          at: (opts.now?.() ?? new Date()).toISOString(),
+          resumePath: job.pdf_path,
+          answers: result.answers,
+          confirmationPath: result.screenshot,
+          notes: result.outcome === 'unconfirmed' ? 'Submitted, but no confirmation page was detected: check your email' : null,
+        });
+        if (opts.exportPath) await writeApplicationsWorkbook(db, config, opts.exportPath).catch(() => {});
+      }
+      if (result.outcome === 'closed') {
+        db.prepare(`UPDATE jobs SET status = 'closed', status_reason = ? WHERE id = ?`).run(result.reason, job.id);
+      }
+      const summary = { ...result, jobId: job.id, company: job.company, title: job.title };
+      opts.onAttempt?.(summary);
+      out.push(summary);
     }
-    save.run(
-      job.id,
-      config.profile.id,
-      opts.mode,
-      result.outcome,
-      result.reason,
-      result.url,
-      JSON.stringify(result.answers),
-      JSON.stringify(result.unanswered),
-      result.screenshot,
-      (opts.now?.() ?? new Date()).toISOString(),
-    );
-    if (result.outcome === 'submitted' || result.outcome === 'unconfirmed') {
-      // Recorded even when unconfirmed: the form was sent, so it must never be sent again.
-      submittedThisRun++;
-      recordApplication(db, config.profile.id, {
-        jobId: job.id,
-        method: 'bot',
-        at: (opts.now?.() ?? new Date()).toISOString(),
-        resumePath: job.pdf_path,
-        answers: result.answers,
-        confirmationPath: result.screenshot,
-        notes: result.outcome === 'unconfirmed' ? 'Submitted, but no confirmation page was detected: check your email' : null,
-      });
-      if (opts.exportPath) await writeApplicationsWorkbook(db, config, opts.exportPath).catch(() => {});
-    }
-    if (result.outcome === 'closed') {
-      db.prepare(`UPDATE jobs SET status = 'closed', status_reason = ? WHERE id = ?`).run(result.reason, job.id);
-    }
-    const summary = { ...result, jobId: job.id, company: job.company, title: job.title };
-    opts.onAttempt?.(summary);
-    out.push(summary);
+  } finally {
+    // Assigned inside letterFor, which TypeScript's narrowing can't see.
+    await (pdfBrowser as Browser | null)?.close().catch(() => {});
   }
   return out;
 }

@@ -102,4 +102,13 @@ describe('assist mode', () => {
     expect(a).toMatchObject({ method: 'manual', status: 'applied', notes: expect.stringMatching(/assisted.*thank you for applying/i) });
     expect(() => recordAssisted(db, config, { jobId: 1, resumePath, answers: [], confirmation: null, screenshot: null })).toThrow(/already applied/i);
   });
+
+  it('leaves a page with only a newsletter box untouched', async () => {
+    const page = await browser.newPage();
+    const r = await openAssisted(page, { url: form('newsletter-only.html'), ctx: ctx(), outDir: dir });
+    expect(r.answers).toEqual([]);
+    expect(r.unanswered[0]?.reason).toMatch(/no application form/);
+    expect(await page.inputValue('#nl')).toBe('');
+    await page.close();
+  }, 60_000);
 });

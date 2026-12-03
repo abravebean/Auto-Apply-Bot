@@ -13,6 +13,7 @@ import { openDb, type Db } from '../../src/db/db.ts';
 import { upsertJob } from '../../src/db/jobs.ts';
 import { normalizeJob } from '../../src/discovery/run.ts';
 import { rankPending } from '../../src/ranking/run.ts';
+import { selectResume } from '../../src/tailoring/select.ts';
 
 // Real-mode submission, only ever against local mock forms.
 const base = loadConfig('example');
@@ -99,7 +100,13 @@ describe('real submission (mock forms)', () => {
         expect(config.profile.current_location).toMatchObject({ city: 'Austin', state: 'TX' });
         expect(picked[0]).toBe('United States +1'); // not "United States Minor Outlying Islands"
         expect(picked[1]).toBe('Austin, Texas, United States'); // not Austin, Minnesota
-        expect(picked.slice(2)).toEqual(['Yes', 'No']); // authorized; WhatsApp opt-in declined
+        expect(picked.slice(2, 4)).toEqual(['Yes', 'No']); // authorized; WhatsApp declined: "No", not "I'd prefer not to say"
+        expect(picked[4]).toBeUndefined(); // optional city with no matching option: left blank, didn't stop the form
+        const eeo = await page.evaluate(() => ({
+          gender: (document.querySelector('input[name="gender"]:checked') as HTMLInputElement | null)?.value,
+          race: [...document.querySelectorAll<HTMLInputElement>('input[name="race[]"]:checked')].map((b) => b.value),
+        }));
+        expect(eeo).toEqual({ gender: 'd', race: ['d'] }); // radios inside a labelled section, and a checkbox group: declined
       } finally {
         await page.close();
       }
@@ -258,6 +265,40 @@ describe('real submission (mock forms)', () => {
       expect(r[0]!.reason).toMatch(/browser has been closed/);
       const saved = db.prepare(`SELECT outcome FROM apply_attempts ORDER BY id`).all() as Array<{ outcome: string }>;
       expect(saved.map((s) => s.outcome)).toEqual(['error', 'submitted']);
+    }, 120_000);
+
+    it('builds the cover letter with a headless browser when the run’s browser can’t print PDFs (--headed)', async () => {
+      const resume = selectResume(config.master, { title: 'QA Engineer', descriptionText: 'Playwright' }, { maxBulletsPerRole: 3 }).resume;
+      db.prepare('UPDATE tailored_resumes SET resume_json = ?').run(JSON.stringify(resume));
+      const noPdf = new Proxy(browser, {
+        get(target, key) {
+          if (key === 'newPage') {
+            return async () => {
+              const page = await target.newPage();
+              page.pdf = async () => {
+                throw new Error('PDF generation is only supported for headless');
+              };
+              return page;
+            };
+          }
+          const v = Reflect.get(target, key) as unknown;
+          return typeof v === 'function' ? (v as (...a: unknown[]) => unknown).bind(target) : v;
+        },
+      });
+      let launched = 0;
+      const r = await runApply(db, config, {
+        browser: noPdf,
+        mode: 'dry',
+        outRoot: dir,
+        sleep: async () => {},
+        launchPdfBrowser: async () => {
+          launched++;
+          return launchBrowser();
+        },
+      });
+      expect(r.length).toBeGreaterThan(1);
+      expect(launched).toBe(1); // started once, reused for every job
+      for (const a of r) expect(existsSync(join(dir, 'example', String(a.jobId), 'cover-letter.pdf'))).toBe(true);
     }, 120_000);
 
     it('stops at the daily auto-submission cap', async () => {

@@ -14,7 +14,14 @@ export interface FormField {
   type: 'text' | 'email' | 'tel' | 'url' | 'number' | 'date' | 'textarea' | 'select' | 'radio' | 'checkbox' | 'file';
   required: boolean;
   options?: string[];
+  /** A type-to-search drop-down: its options list may be partial until you type. */
+  combobox?: boolean;
+  /** Several checkboxes answering one question ("select all that apply"): answered with one of `options`. */
+  group?: boolean;
 }
+
+/** Fields answered by picking one of their options: selects, radios, and checkbox groups. */
+const pickable = (f: FormField) => f.type === 'select' || f.type === 'radio' || (f.type === 'checkbox' && f.group === true);
 
 export type Answer =
   | { kind: 'text'; value: string; key: string }
@@ -63,8 +70,8 @@ const DECLINE = /decline|prefer not|don['’]?t wish|do not wish|not wish to|not
 
 function yesNo(field: FormField, yes: boolean | undefined, key: string): Answer {
   if (yes === undefined) return { kind: 'unknown', reason: `no "${key}" in answers.yaml`, key };
-  if (field.type === 'checkbox') return { kind: 'check', value: yes, key };
-  if (field.type === 'select' || field.type === 'radio') {
+  if (field.type === 'checkbox' && !field.group) return { kind: 'check', value: yes, key };
+  if (pickable(field)) {
     const option = field.options?.find((o) => (yes ? YES : NO).test(o));
     return option ? { kind: 'option', value: option, key } : { kind: 'unknown', reason: `no ${yes ? 'Yes' : 'No'} option`, key };
   }
@@ -90,7 +97,7 @@ function pickRange(field: FormField, value: number, key: string): Answer {
 }
 
 function decline(field: FormField, key: string): Answer {
-  if (field.type === 'select' || field.type === 'radio') {
+  if (pickable(field)) {
     const option = field.options?.find((o) => DECLINE.test(o));
     if (option) return { kind: 'option', value: option, key };
     return field.required ? { kind: 'unknown', reason: 'no "decline to answer" option', key } : { kind: 'skip', reason: 'EEO: optional, left blank', key };
@@ -127,11 +134,18 @@ function countryOption(field: FormField, country: string): Answer {
 /** An education answer: the option that names it (e.g. "Bachelor's Degree" for "Bachelor's"), or the text. */
 function educationAnswer(field: FormField, value: string | undefined, key: string): Answer {
   if (!value) return field.required ? { kind: 'unknown', reason: `no education.${key} in answers.yaml`, key } : { kind: 'skip', reason: `no education.${key}`, key };
-  if ((field.type === 'select' || field.type === 'radio') && field.options?.length) {
+  if (field.combobox) {
+    // Type-to-search: the list shown may be only the first page, so a value not in it is searched for.
     const v = value.toLowerCase();
-    const option = field.options.find((o) => o.toLowerCase() === v) ?? field.options.find((o) => o.toLowerCase().startsWith(v));
-    // Not in the list shown: search for it (type-to-search drop-downs show only the first schools until you type).
+    const option = field.options?.find((o) => o.toLowerCase() === v);
     return option ? { kind: 'option', value: option, key } : { kind: 'text', value, key };
+  }
+  if (pickable(field)) {
+    const v = value.toLowerCase();
+    const starts = (field.options ?? []).filter((o) => o.toLowerCase().startsWith(v));
+    const option = field.options?.find((o) => o.toLowerCase() === v) ?? (starts.length === 1 ? starts[0] : undefined);
+    if (option) return { kind: 'option', value: option, key };
+    return field.required ? { kind: 'unknown', reason: `no option like "${value}"`, key } : { kind: 'skip', reason: `no option like "${value}"`, key };
   }
   return { kind: 'text', value, key };
 }
@@ -177,7 +191,12 @@ const RULES: Rule[] = [
   {
     key: 'marketing_opt_in',
     test: /whatsapp|opt[- ]?in to (receive|get)|(receive|get) (text|sms|marketing)|marketing (communications|emails|messages)|newsletter/i,
-    answer: (f) => (f.type === 'checkbox' ? { kind: 'check', value: false, key: 'marketing_opt_in' } : yesNo(f, false, 'marketing_opt_in')),
+    answer: (f) => {
+      if (f.type === 'checkbox' && !f.group) return { kind: 'check', value: false, key: 'marketing_opt_in' };
+      if (f.type === 'select' || f.type === 'radio') return yesNo(f, false, 'marketing_opt_in');
+      // A text box ("Phone number (WhatsApp)") or a channel list is a different question: never "No".
+      return f.required ? { kind: 'unknown', reason: 'mentions a messaging channel; not a yes/no question', key: 'marketing_opt_in' } : { kind: 'skip', reason: 'optional', key: 'marketing_opt_in' };
+    },
   },
   // contact
   { key: 'first_name', test: /first name|given name|legal first/i, answer: (f, c) => text(c.config.profile.contact.legal_first_name, 'first_name', f) },
@@ -335,14 +354,16 @@ const RULES: Rule[] = [
   // consent: only with an explicit opt-in in answers.yaml
   {
     key: 'consent',
-    test: /consent|privacy (policy|notice)|i agree|you agree|agree to (the|our)|acknowledge|^i understand|confirm receipt|terms (and|&) conditions|terms of (service|use)|accept the terms|data processing|permission to (store|use|process)/i,
+    // Only about privacy, personal data or terms. "I understand this role is on-site 5 days" or "Do you acknowledge
+    // the salary range?" are questions about the job, and go to the person.
+    test: /^(?=.*\b(privacy|personal (data|information)|data protection|data processing|terms (and|&) conditions|terms of (service|use)|arbitration|gdpr|ccpa|candidate (privacy|data))\b).*\b(consent|agree|acknowledge|understand|accept|confirm|permission|read)/i,
     answer: (f, c) => {
       if (answersOf(c.config).consent?.data_processing !== true) {
         return f.required
           ? { kind: 'unknown', reason: 'consent box: set consent.data_processing: true in answers.yaml to allow', key: 'consent' }
           : { kind: 'skip', reason: 'optional consent left unticked', key: 'consent' };
       }
-      if (f.type === 'select' || f.type === 'radio') {
+      if (pickable(f)) {
         const option = f.options?.find((o) => /^(yes|i (confirm|acknowledge|agree|understand|accept)|confirm(ed)?|acknowledged?|agreed?|accept(ed)?)\b/i.test(o.trim()));
         return option ? { kind: 'option', value: option, key: 'consent' } : { kind: 'unknown', reason: 'no agreeing option', key: 'consent' };
       }

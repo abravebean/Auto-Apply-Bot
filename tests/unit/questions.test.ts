@@ -219,3 +219,29 @@ describe('where the person will work', () => {
     expect(answerField(f, { ...ctx, config: unset }).kind).toBe('unknown');
   });
 });
+
+describe('code-review fixes', () => {
+  const optedIn = structuredClone(config);
+  (optedIn.answers as Record<string, unknown>)['consent'] = { data_processing: true };
+  (optedIn.answers as Record<string, unknown>)['education'] = { degree: "Bachelor's" };
+  const yes = { ...ctx, config: optedIn };
+
+  it('never types "No" into a text box that mentions a messaging channel', () => {
+    expect(answerField(text('Phone number (WhatsApp)'), ctx)).toMatchObject({ kind: 'unknown' });
+    expect(answerField(text('Phone number (WhatsApp)', { required: false }), ctx)).toMatchObject({ kind: 'skip' });
+  });
+  it('treats statements about the job as questions for the person, even after opting in to consent', () => {
+    expect(answerField({ label: 'I understand this role requires travel up to 50% of the time', type: 'checkbox', required: true }, yes).kind).toBe('unknown');
+    expect(answerField(select('Do you acknowledge the salary range for this role is $90,000 - $110,000?', ['Yes', 'No']), yes).kind).toBe('unknown');
+    expect(answerField({ label: 'I have read and agree to the Candidate Privacy Notice', type: 'checkbox', required: true }, yes)).toMatchObject({ kind: 'check', value: true });
+  });
+  it('answers "select all that apply" checkbox groups with an option', () => {
+    const race: FormField = { label: 'Race', type: 'checkbox', group: true, required: true, options: ['Asian', 'White', "I don't wish to answer"] };
+    expect(answerField(race, ctx)).toMatchObject({ kind: 'option', value: "I don't wish to answer" });
+  });
+  it('does not type an education answer into a plain drop-down that lacks it', () => {
+    expect(answerField(select('Degree', ['Bachelors', 'Masters']), yes).kind).toBe('unknown');
+    expect(answerField(select('Degree', ['Bachelors', 'Masters'], { required: false }), yes).kind).toBe('skip');
+    expect(answerField({ label: 'Degree', type: 'select', required: true, combobox: true, options: [] }, yes)).toMatchObject({ kind: 'text', value: "Bachelor's" });
+  });
+});

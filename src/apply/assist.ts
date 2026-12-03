@@ -75,6 +75,11 @@ export async function openAssisted(
   result.wall = wall;
   if (hardWall(wall)) return result; // sign-in / account / code: the person goes first
 
+  // Not an application (e.g. only a newsletter box): touch nothing; the person opens the form and presses f.
+  if (!looksLikeApplication(await discoverFields(page))) {
+    result.unanswered = [{ label: 'Application form', reason: 'no application form on this page yet: open it, then press f to fill' }];
+    return result;
+  }
   const filled = await fillPage(page, opts.ctx);
   result.answers = filled.answers;
   result.unanswered = filled.unanswered;
